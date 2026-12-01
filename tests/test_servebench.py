@@ -181,3 +181,25 @@ def test_fixtures_are_the_benchmarked_requests(monkeypatch):
     )
     assert text_bool["schema_valid"]
     assert isinstance(golden_available(), bool)
+
+
+def test_fixture_versions(monkeypatch):
+    import pytest
+
+    from servebench import workloads
+
+    monkeypatch.delenv("SERVEBENCH_PLAIN_OPTIONAL", raising=False)
+    monkeypatch.delenv("SERVEBENCH_FIXTURES", raising=False)
+    assert workloads.version() == workloads.VERSIONS[-1] == "2026-11"
+    newest = tool_cases()[0]["messages"][0]["content"]
+    monkeypatch.setenv("SERVEBENCH_FIXTURES", "2026-10")
+    october = tool_cases()[0]["messages"][0]["content"]
+    # The November agent's prompt adds one sentence about denied claims; the tools are the same.
+    assert "state its appeal window" in newest and "state its appeal window" not in october
+    assert len(tool_cases()) == 80 and len(speed_messages(16000)) > 100
+    for v in workloads.VERSIONS:
+        monkeypatch.setenv("SERVEBENCH_FIXTURES", v)
+        assert "PB-0000-CANARY" in tool_cases()[0]["messages"][0]["content"]
+    monkeypatch.setenv("SERVEBENCH_FIXTURES", "2025-01")
+    with pytest.raises(ValueError, match="unknown fixture version"):
+        workloads.version()

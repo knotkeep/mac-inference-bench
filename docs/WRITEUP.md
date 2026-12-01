@@ -1,7 +1,8 @@
 # Same model, different engine: eight Mac inference engines measured on an agent
 
 *Eleven open-weight models on eight inference engines on one Mac Studio, measured for speed on
-the PayerBench agent's own prompts and for quality on its 100-case golden set. October 2026.*
+the PayerBench agent's own prompts and for quality on its 100-case golden set. October 2026;
+rerun on newer engine versions in November 2026, with two corrections marked in the text.*
 
 Also published at [knotkeep.ai/research/inference-engines-on-a-mac](https://knotkeep.ai/research/inference-engines-on-a-mac).
 P1 to P5 below are the earlier studies in that series: P2 is the
@@ -51,13 +52,16 @@ tables is a JSON file under [`results/`](../results).
   is mostly the same.** At a 16k-token prompt the best MLX engine beat llama.cpp on every model
   that ran on both. Decode at a 4k context is bound by memory bandwidth, and on six of the nine
   models that ran on several engines the fastest engine was within 1.4 times the slowest. The
-  exceptions are oMLX on its own oQ4e quantizations: Qwen3.8-Flash-Next at 146 tokens/s against
-  51 to 56 elsewhere, and GLM-5.3 at 84 against 39 on llama.cpp.
+  exception is oMLX on its own oQ4e quantizations: Qwen3.8-Flash-Next at 107 tokens/s against 47
+  to 61 elsewhere. *(Corrected in the November rerun. This bullet first gave 146 for
+  Qwen3.8-Flash-Next and 84 for GLM-5.3; the 84 was measured with MTP left on, and with MTP off
+  GLM-5.3 runs at 49 against 36 on llama.cpp.)*
 - **llama.cpp's published draft models are the speculative decoding that pays.** They raised
   decode 1.4 to 2.0 times on five of the eight models that have one (DeepSeek 39 → 70 tokens/s
   with DSpark, Qwen3.8 27B 43 → 84 with DFlash). MTP heads in MLX engines did nothing on vllm-mlx
-  and LM Studio; oMLX gained 1.6 times on DeepSeek and 1.1 on Qwen3.8-Flash-Next and lost 8% on
-  GLM-5.3.
+  and LM Studio; oMLX gained 1.6 to 1.7 times on each of its three MTP models. *(Corrected in
+  the November rerun. This bullet first said 1.1 times on Qwen3.8-Flash-Next and a loss of 8% on
+  GLM-5.3; those plain runs did not have MTP cleanly off.)*
 - **llama.cpp loaded all 10 models that have a GGUF; no MLX engine loaded more than 9 of 11.**
   The newest MLX conversions (MiMo-V2.6, MiniMax-M3.1, GLM-5.3) failed to load on most MLX
   engines, and Ollama and LM Studio's GGUF engine cannot import split GGUFs, which every model
@@ -242,8 +246,10 @@ dense 27 to 31B models every engine was between 35 and 53 tokens/s, and on six o
 models that ran on several engines the fastest was within 1.4 times the slowest. vllm-metal was
 the slowest on most models (89 against 137 to 146 on Gemma 26B), mlx-vlm-served models were slow
 on mlx-lm and vllm-mlx (Qwen3-VL at 24 against 39 to 46), and oMLX ran its own oQ4e
-quantizations far faster than any other engine: Qwen3.8-Flash-Next 2.6 times and GLM-5.3 2.2
-times (84 against 39 on llama.cpp), the largest engine effects in the benchmark.
+quantizations faster than any other engine. *(Corrected in the November rerun: the figures first
+given here, 2.6 times for Qwen3.8-Flash-Next and 2.2 times for GLM-5.3, came from plain runs
+that did not have MTP cleanly off. Measured with MTP off, oMLX runs Qwen3.8-Flash-Next at 107
+tokens/s against 61 on llama.cpp and 47 on vllm-mlx, and GLM-5.3 at 49 against 36.)*
 
 **Concurrency.** With four simultaneous requests the batching MLX servers led: Gemma 26B
 aggregated 257 to 268 tokens/s on oMLX, LM Studio MLX and vllm-mlx against 192 on llama.cpp, and
@@ -262,8 +268,8 @@ Qwen3.8 27B 81 to 85 against 52 on llama.cpp and 32 on Ollama.
 | llama.cpp | GLM-5.3-Flash | MTP | 39.1 (1k) | 54.2 (1k) | 1.39× |
 | llama.cpp | Qwen3.8-Flash-Next | DFlash | 55.5 | crashed (abort at start) | |
 | oMLX | DeepSeek-V4-Flash | MTP | 37.2 | 61.0 | 1.64× |
-| oMLX | Qwen3.8-Flash-Next | MTP | 145.8 | 160.1 | 1.10× |
-| oMLX | GLM-5.3-Flash | MTP | 83.9 | 77.0 | 0.92× |
+| oMLX | Qwen3.8-Flash-Next | MTP | 145.8 | 160.1 | 1.10× (not a clean plain run; November: 106.5 → 170.3, 1.60×) |
+| oMLX | GLM-5.3-Flash | MTP | 83.9 | 77.0 | 0.92× (wrong: the plain run had MTP on; November: 48.6 → 83.0, 1.71×) |
 | vllm-mlx | Qwen3.8-Flash-Next | MTP | 51.3 | 51.4 | 1.00× |
 | LM Studio MLX | DeepSeek-V4-Flash | MTP | 39.2 | 39.1 | 1.00× |
 
@@ -306,8 +312,9 @@ here larger than about 120B parameters.
 
 ## Follow-up: three trials, and the fix the gate blocked
 
-*October 29, 2026. Three golden-set trials per pair, no speed tests. Comparisons use the P5
-gate's statistics: a
+*October 29, 2026. Three golden-set trials per pair, no speed tests. Shipping agent in
+`results/runs-trials/`; plain-type optional parameters in `results/runs-plain-optional/`.
+Comparisons use the P5 gate's statistics: a
 within-case randomization test on each case's pass rate across trials and a paired bootstrap
 interval.*
 
@@ -370,19 +377,153 @@ in 45 of 50 denial explanations, and with one more sentence in the prompt for a 
 denied claims, the golden set has scored 100 of 100 on each of eight nights since. The engine and
 quantization comparisons above predate the change.
 
+## November rerun: newer engines and a changed agent
+
+*November 29 to 30, 2026. Every run above again: the full matrix with speculative variants, the
+corrected-template runs, the three-trial set and the plain-type set. Results in
+`results/runs-2026-11/`, `results/runs-2026-11-trials/` and
+`results/runs-2026-11-plain-optional/`.*
+
+Two things changed between the runs, so a difference can come from either:
+
+- **Engines.** oMLX 0.7.2 → 0.8.2, llama.cpp build 11669 → 12359 (1.0.0), vllm-metal 0.32.0 →
+  0.33.0, LM Studio 0.4.26 → 0.4.28, Ollama 0.40.8 → 0.40.9. mlx-lm 0.32.2, mlx-vlm 0.7.10 and
+  vllm-mlx 0.6.0 are the same versions.
+- **The agent.** Denied claims now carry the appeal rule in the tool result, and the prompt
+  says to state the appeal window whenever a denied claim is discussed, even when the agent
+  first asks which claim is meant.
+
+Golden-set pass rate, November (one trial; the October table is under Quality):
+
+| model | omlx | mlx-lm | vllm-mlx | vllm-metal | lmstudio-mlx | llama.cpp | ollama | lmstudio |
+|---|---|---|---|---|---|---|---|---|
+| DeepSeek-V4-Flash-0731 | 95% | 20% | 20% | n/a | 79% | 97% | n/a | n/a |
+| Gemma 4 26B-A4B | 95% | 96% | 97% | 97% | 96% | 94% | 97% | 97% |
+| Gemma 4 31B | 100% | 99% | 98% | 98% | 100% | 99% | 98% | 99% |
+| GLM-4.7 | 89% | 90% | 89% | 95% | 95% | 96% | n/a | n/a |
+| GLM-5.3-Flash | 92% | fail | fail | n/a | fail | 90% | n/a | n/a |
+| gpt-oss-120B | 79% | 19% | 18% | 85% | 90% | 85% | 89% | 92% |
+| MiMo-V2.6-Flash-MOPD | fail | fail | fail | fail | fail | 91% | n/a | n/a |
+| MiniMax-M3.1-Flash | fail | 19% | fail | fail | fail | n/a | n/a | n/a |
+| Qwen3-VL-235B-A22B | 82% | 83% | 82% | 83% | 72% | 83% | n/a | n/a |
+| Qwen3.8 27B | 98% | 92% | 96% | 96% | 91% | 95% | 97% | 97% |
+| Qwen3.8-Flash-Next | 90% | fail | 91% | fail | 91% | 91% | n/a | n/a |
+
+### What held
+
+- **Speed reproduces.** For pairs measured in both months the median change in decode and in
+  prompt processing was within 5% on each of the eight engines' plain runs. The best MLX engine still processes a
+  16k-token prompt 1.5 to 3.4 times faster than llama.cpp.
+- **Coverage barely moved:** 75 pairs ran, 21 would not load and 17 cannot take the weights
+  (72, 24 and 17 in October). Every pair that failed in November had failed in October.
+- **The broken pairs on unchanged engines are still broken:** gpt-oss on mlx-lm and vllm-mlx (19%
+  and 18%), DeepSeek on both (20%), MiniMax on mlx-lm (19%).
+- **llama.cpp's drafts give the same gains:** Qwen3.8 27B 2.0 times, DeepSeek 1.8, Gemma 4 31B
+  1.6, MiMo 1.5, Gemma 4 26B 1.3, gpt-oss 1.1.
+
+### What the engine upgrades changed
+
+| engine | change | October | November |
+|---|---|---|---|
+| llama.cpp 1.0.0 | GLM-5.3's GGUF template runs as shipped | 20%, HTTP 400 on tool turns | 90%, 100% schema-valid first calls |
+| llama.cpp 1.0.0 | DFlash draft on Qwen3.8-Flash-Next | crashed at start | 61 → 108 tokens/s (1.8×) |
+| llama.cpp 1.0.0 | MTP draft on GLM-5.3 at 4k | not measurable | 36 → 53 tokens/s (1.5×) |
+| llama.cpp 1.0.0 | Qwen3.8-Flash-Next: prompt processing, four at once | 1,284 t/s, 38 t/s | 1,501 t/s, 61 t/s |
+| llama.cpp 1.0.0 | gpt-oss with EAGLE3, four at once | 98 t/s (152 without the draft) | 142 t/s (157 without) |
+| LM Studio 0.4.28 | Qwen3.8-Flash-Next on its MLX engine | would not load | 91%, 48 tokens/s |
+| Ollama 0.40.9 | Qwen3.8 27B, four at once | 32 t/s | 61 t/s |
+
+LM Studio's MLX engine still mishandles DeepSeek's tool results: 36 of 100 answers leak the
+model's internal markers (44 in October). Its score rose from 52% to 79% for two other reasons.
+Denial explanations went from 0 of 10 to 10 of 10 because of the agent change. And the rules
+check that the right facts are present, not that nothing else is: one answer opens with an
+invented deductible figure, rambles, and passes because the correct figures appear later in
+the text.
+
+vllm-metal 0.33.0 decoded Gemma 4 26B at 28 tokens/s on its first run, a third of October's
+speed. Two repeats ran at 103 and 109, so the slow run was not the new version; it is kept in
+`results/runs-2026-11/superseded/`.
+
+### Correction: MTP on oMLX
+
+oMLX stores per-model settings between runs, and the harness only ever switched MTP on. Once a
+`+spec` run had happened, later "plain" runs of that model ran with MTP on. November's first
+pass showed it: DeepSeek's plain run decoded at 63 tokens/s, its October MTP speed. The harness
+now sets MTP for both variants, and the three models were measured again (decode at 4k):
+
+| model | MTP off | MTP on | gain | October, as first reported |
+|---|---|---|---|---|
+| Qwen3.8-Flash-Next | 106.5 | 170.3 | 1.60× | 145.8 → 160.1 (1.10×) |
+| DeepSeek-V4-Flash | 37.7 | 60.9 | 1.62× | 37.2 → 61.0 (1.64×) |
+| GLM-5.3-Flash | 48.6 | 83.0 | 1.71× | 83.9 → 77.0 (0.92×) |
+
+DeepSeek's October numbers were clean and reproduce. GLM-5.3's October plain run matches today's
+MTP-on speed: an earlier failed attempt had already switched MTP on, so the reported 8% loss
+was the difference between two MTP-on runs. Qwen3.8-Flash-Next's October plain run sits between
+today's two figures and cannot be explained from the files that remain. Three statements above
+were corrected in place: MTP helps on all three models, by 1.6 to 1.7 times; and oMLX's plain
+decode advantage on its own quantizations is 1.7 to 2.3 times on Qwen3.8-Flash-Next and 1.3
+times on GLM-5.3, not 2.6 and 2.2.
+
+### What the agent changes did
+
+Three trials per pair in both months, compared with the gate's paired test:
+
+| model | engine | October | November | change, 95% CI | p (drop) |
+|---|---|---|---|---|---|
+| Gemma 4 31B | oMLX | 99.0 | 100.0 | +1.0 [0.0, +3.0] | 1.00 |
+| Gemma 4 31B | llama.cpp | 93.3 | 99.0 | +5.7 [+2.0, +10.3] | 1.00 |
+| Gemma 4 26B-A4B | oMLX | 87.3 | 95.7 | +8.3 [+1.7, +15.3] | 1.00 |
+| Gemma 4 26B-A4B | llama.cpp | 88.3 | 92.0 | +3.7 [−1.0, +9.0] | 1.00 |
+| Qwen3.8 27B | mlx-lm | 96.7 | 96.0 | −0.7 [−3.0, +1.3] | 0.40 |
+| Qwen3.8 27B | LM Studio MLX | 87.3 | 87.3 | 0.0 [−4.0, +4.0] | 0.57 |
+| Qwen3.8-Flash-Next | oMLX | 92.0 | 91.7 | −0.3 [−2.7, +2.3] | 0.50 |
+| Qwen3.8-Flash-Next | vllm-mlx | 91.7 | 92.0 | +0.3 [−2.0, +2.7] | 0.72 |
+| gpt-oss-120B | LM Studio MLX | 90.0 | 86.7 | −3.3 [−7.3, +0.7] | 0.050 |
+| gpt-oss-120B | oMLX | 86.3 | 83.0 | −3.3 [−8.3, +1.0] | 0.053 |
+| gpt-oss-120B | llama.cpp | 88.3 | 83.0 | −5.3 [−9.3, −1.7] | 0.002 |
+
+- **The Gemma 4 31B gap between engines closed.** October's real difference, 99.0% on oMLX
+  against 93.3% on llama.cpp, was all denial explanations that skipped the plan-document lookup.
+  With the appeal rule in the claim the lookup is not needed: llama.cpp gained 5.7 points, and
+  the two engines are one case apart (100.0 and 99.0, p = 0.049).
+- **Plain-type parameters no longer cost Gemma 4 31B anything:** 100.0% with either form, where
+  October measured 99.0 and 96.0. The fragility the gate caught is gone from this model.
+- **Models that used to skip the appeal window now state it.** Denial explanations went from 0 of
+  10 to 10 of 10 for Gemma 4 26B on oMLX and from 1 of 10 to 10 of 10 for GLM-4.7 on llama.cpp.
+  Single-trial scores rose 6 to 9 points for Gemma 4 26B and 6 to 10 for GLM-4.7 on every
+  engine.
+- **The prompt sentence hurt other models.** It was written to fix one case on the production
+  model and checked there by the gate, which passed it at 100%. gpt-oss now answers some denial
+  questions without looking the claim up: 7 of 10 on oMLX, 4 on LM Studio MLX and 2 on
+  llama.cpp, none in October. Its denial explanations fell from 10 of 10 to 3, 6 and 8, and its
+  three-trial score fell 3 to 5 points on all three engines. Qwen3-VL on oMLX skips the lookup
+  in 8 of 10 denial cases (1 in October), and its first-call rate with a valid tool call dropped
+  from 92 to 95% to 82 to 86% on all six engines, including the two whose versions did not
+  change. A prompt change gated on one model is not checked for the others.
+- **One new gap, not explained.** Gemma 4 26B scored 95.7% on oMLX and 92.0% on llama.cpp (−3.7,
+  p = 0.014). On llama.cpp it looks the claims up and then returns an empty answer in 13 of 30
+  denial cases; the cause was not examined. In October it failed all 30, for the missing appeal
+  window.
+- **The LM Studio MLX gap on Qwen3.8 27B is unchanged:** 96.0% on mlx-lm against 87.3% (−8.7
+  [−14.3, −3.3], p < 0.001), and plain-type parameters still close it, 87.3 → 95.3 (+8.0
+  [+3.3, +13.0], p < 0.001).
+- **Still noise:** Qwen3.8-Flash-Next on oMLX and vllm-mlx, 91.7 and 92.0.
+
 ## What we would run
 
 For this agent on this machine:
 
-- **Highest quality:** Gemma 4 31B on oMLX, 99% in each of three trials at 40 tokens/s with the
-  fastest long-prompt handling. This is what production oMLX already serves. The same model on
-  llama.cpp scored 93% over three trials.
-- **Fast and good:** Qwen3.8-Flash-Next on oMLX, 90% at 146 tokens/s (160 with MTP) and a
-  16k-token prompt in under 5 seconds. Qwen3.8 27B on llama.cpp with its DFlash draft, 90% at 84
+- **Highest quality:** Gemma 4 31B on oMLX, 99% in each of three trials in October and 100% in
+  November, at 40 tokens/s with the fastest long-prompt handling. This is what production oMLX
+  already serves. The same model on llama.cpp scored 93% over three trials in October and 99% in
+  November, once the appeal rule traveled with the claim.
+- **Fast and good:** Qwen3.8-Flash-Next on oMLX, 90% at 107 tokens/s, 170 with MTP on, and a
+  16k-token prompt in under 5 seconds. Qwen3.8 27B on llama.cpp with its DFlash draft, 95% at 81
   tokens/s, if a GGUF stack is preferred.
-- **The large models** (DeepSeek-V4-Flash, MiMo-V2.6, GLM-5.3) reach 88 to 95% but need 160 to
-  200 GB and decode at 37 to 84 tokens/s. DeepSeek on llama.cpp with DSpark, 95% at 70 tokens/s,
-  is the best of them.
+- **The large models** (DeepSeek-V4-Flash, MiMo-V2.6, GLM-5.3) reach 90 to 97% but need 160 to
+  200 GB and decode at 36 to 66 tokens/s without drafting. DeepSeek on llama.cpp with DSpark,
+  97% at 71 tokens/s, is the best of them.
 - **Whatever the choice,** run the agent's own evaluation on the exact engine, weights and
   template before switching. The failures above were invisible to a speed benchmark and would
   have reached members as wrong deductible amounts.
@@ -418,6 +559,8 @@ uv run servebench run gemma-4-31b --engines omlx --plain-optional --no-golden   
 uv run servebench report                           # results/report.md
 ```
 
-A run downloads only the formats its engines need and deletes them afterwards. The speed,
+`SERVEBENCH_FIXTURES=2026-10` sends October's requests; the default is the newest set, the one
+behind the November results. A run downloads only the formats its engines need and deletes them
+afterwards. The speed,
 concurrency and first-tool-call workloads run from the fixtures in this repository. The golden
 set runs through the PayerBench agent, which is not public; its results are in the run files.

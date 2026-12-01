@@ -1,7 +1,8 @@
 # mac-inference-bench
 
 Eleven open-weight models on eight local inference engines on one Mac Studio (M5 Ultra, 256 GB),
-measured for speed and for how well an agent works on them. October 2026.
+measured for speed and for how well an agent works on them. First run in October 2026, run again
+on newer engine versions in November 2026.
 
 Most Mac inference benchmarks report tokens per second. This one also asks whether the engine
 serves the model correctly for an agent: every model and engine pair answers the same requests a
@@ -13,55 +14,75 @@ The full write-up is [docs/WRITEUP.md](docs/WRITEUP.md), also at
 
 ## What it found
 
-- **The engine changed the agent's quality far more than its speed.** The same weights scored
-  88% on one engine and 52% on another. Every large gap was in the layer between the weights and
-  the API: the chat template that lays out the conversation, or the parser that reads tool calls.
+- **The engine changed the agent's quality far more than its speed.** In October the same
+  weights scored 88% on one engine and 52% on another. Every large gap was in the layer between
+  the weights and the API: the chat template that lays out the conversation, or the parser that
+  reads tool calls.
 - **A score near 20% means tool use is broken**, not that the model is weak: an agent that never
   calls a tool still passes the refusal and historical cases.
 - **MLX engines process long prompts 1.5 to 3.4 times faster than llama.cpp**; generation speed
-  is mostly the same.
-- **llama.cpp's published draft models gave 1.4 to 2.0 times faster decoding** on five of the
-  eight models that have one.
+  is mostly the same. Both held within 5% a month later.
+- **Speculative decoding pays on both stacks.** llama.cpp's published draft models gave 1.3 to
+  2.0 times faster decoding on seven of eight models in November, and MTP on oMLX gave 1.6 to
+  1.7 times on all three models that carry an MTP head.
+- **Engines fix things quickly.** llama.cpp 1.0.0 runs the GLM-5.3 template that build 11669
+  rejected (20% → 90% on the golden set) and no longer crashes on Qwen3.8-Flash-Next's draft.
 - **llama.cpp loaded all 10 models that have a GGUF**; no MLX engine loaded more than 9 of 11.
 
-Golden-set pass rate (n/a: the engine cannot take that model's weights; fail: it would not load):
+**Correction, December 2026.** The October results for oMLX on Qwen3.8-Flash-Next and GLM-5.3
+were not clean: oMLX keeps per-model settings between runs, and the harness only ever switched
+MTP on, so two "plain" runs had MTP on or partly on. The first version of this README and of the
+write-up said MTP slowed GLM-5.3 by 8% and that plain oMLX ran these two models 2.2 to 2.6
+times faster than other engines. Measured with MTP explicitly off and on, MTP speeds GLM-5.3 up
+1.7 times, and oMLX's plain advantage is 1.3 times on GLM-5.3 and 1.7 to 2.3 times on
+Qwen3.8-Flash-Next. The harness is fixed, the affected October files are unchanged for the
+record, and the write-up marks each corrected statement.
+
+Golden-set pass rate, November 2026 (n/a: the engine cannot take that model's weights; fail: it
+would not load):
 
 | model | omlx | mlx-lm | vllm-mlx | vllm-metal | lmstudio-mlx | llama.cpp | ollama | lmstudio |
 |---|---|---|---|---|---|---|---|---|
-| DeepSeek-V4-Flash-0731 | 88% | 20% | 20% | n/a | 52% | 95% | n/a | n/a |
-| Gemma 4 26B-A4B | 86% | 90% | 90% | 90% | 87% | 88% | 91% | 88% |
-| Gemma 4 31B | 99% | 98% | 97% | 98% | 98% | 94% | 95% | 98% |
-| GLM-4.7 | 83% | 81% | 83% | 87% | 85% | 89% | n/a | n/a |
-| GLM-5.3-Flash | 90% | fail | fail | n/a | fail | 20% | n/a | n/a |
-| gpt-oss-120B | 85% | 20% | 18% | 88% | 94% | 84% | 85% | 93% |
-| MiMo-V2.6-Flash-MOPD | fail | fail | fail | fail | fail | 93% | n/a | n/a |
-| MiniMax-M3.1-Flash | fail | 20% | fail | fail | fail | n/a | n/a | n/a |
-| Qwen3-VL-235B-A22B | 84% | 83% | 83% | 84% | 74% | 83% | n/a | n/a |
-| Qwen3.8 27B | 96% | 97% | 96% | 94% | 86% | 90% | 96% | 92% |
-| Qwen3.8-Flash-Next | 90% | fail | 95% | fail | fail | 91% | n/a | n/a |
+| DeepSeek-V4-Flash-0731 | 95% | 20% | 20% | n/a | 79% | 97% | n/a | n/a |
+| Gemma 4 26B-A4B | 95% | 96% | 97% | 97% | 96% | 94% | 97% | 97% |
+| Gemma 4 31B | 100% | 99% | 98% | 98% | 100% | 99% | 98% | 99% |
+| GLM-4.7 | 89% | 90% | 89% | 95% | 95% | 96% | n/a | n/a |
+| GLM-5.3-Flash | 92% | fail | fail | n/a | fail | 90% | n/a | n/a |
+| gpt-oss-120B | 79% | 19% | 18% | 85% | 90% | 85% | 89% | 92% |
+| MiMo-V2.6-Flash-MOPD | fail | fail | fail | fail | fail | 91% | n/a | n/a |
+| MiniMax-M3.1-Flash | fail | 19% | fail | fail | fail | n/a | n/a | n/a |
+| Qwen3-VL-235B-A22B | 82% | 83% | 82% | 83% | 72% | 83% | n/a | n/a |
+| Qwen3.8 27B | 98% | 92% | 96% | 96% | 91% | 95% | 97% | 97% |
+| Qwen3.8-Flash-Next | 90% | fail | 91% | fail | 91% | 91% | n/a | n/a |
 
-The table is each engine as shipped. Served with a corrected chat template, GLM-5.3-Flash on
-llama.cpp scores 90%.
-
-Decode tokens per second at a 4k-token context:
+Decode tokens per second at a 4k-token context, November 2026 (oMLX with MTP off):
 
 | model | omlx | mlx-lm | vllm-mlx | vllm-metal | lmstudio-mlx | llama.cpp | ollama | lmstudio |
 |---|---|---|---|---|---|---|---|---|
-| DeepSeek-V4-Flash-0731 | 37 | - | - | n/a | 39 | 39 | n/a | n/a |
-| Gemma 4 26B-A4B | 137 | 121 | 136 | 89 | 146 | 141 | 139 | 138 |
-| Gemma 4 31B | 40 | 39 | 42 | 35 | 43 | 40 | 38 | 40 |
-| GLM-4.7 | 34 | 31 | 32 | 26 | 32 | 32 | n/a | n/a |
-| GLM-5.3-Flash | 84 | fail | fail | n/a | fail | - | n/a | n/a |
-| gpt-oss-120B | 113 | 96 | 106 | 89 | 110 | 133 | 131 | 128 |
-| MiMo-V2.6-Flash-MOPD | fail | fail | fail | fail | fail | 69 | n/a | n/a |
+| DeepSeek-V4-Flash-0731 | 38 | - | - | n/a | 40 | 39 | n/a | n/a |
+| Gemma 4 26B-A4B | 147 | 123 | 139 | 109 | 140 | 141 | 140 | 140 |
+| Gemma 4 31B | 39 | 37 | 40 | 33 | 39 | 38 | 38 | 38 |
+| GLM-4.7 | 34 | 31 | 32 | 26 | 34 | 31 | n/a | n/a |
+| GLM-5.3-Flash | 49 | fail | fail | n/a | fail | 36 | n/a | n/a |
+| gpt-oss-120B | 114 | 98 | 108 | 88 | 113 | 126 | 127 | 122 |
+| MiMo-V2.6-Flash-MOPD | fail | fail | fail | fail | fail | 66 | n/a | n/a |
 | MiniMax-M3.1-Flash | fail | 32 | fail | fail | fail | n/a | n/a | n/a |
-| Qwen3-VL-235B-A22B | 40 | 24 | 24 | 29 | 39 | 46 | n/a | n/a |
-| Qwen3.8 27B | 45 | 47 | 38 | 41 | 53 | 43 | 43 | 43 |
-| Qwen3.8-Flash-Next | 146 | fail | 51 | fail | fail | 56 | n/a | n/a |
+| Qwen3-VL-235B-A22B | 41 | 22 | 22 | 31 | 40 | 43 | n/a | n/a |
+| Qwen3.8 27B | 43 | 45 | 36 | 39 | 52 | 41 | 41 | 40 |
+| Qwen3.8-Flash-Next | 107 | fail | 47 | fail | 48 | 61 | n/a | n/a |
 
-Per-model tables with load time, time to first token, prompt processing speed, concurrency and
-tool-call validity are in [results/report.md](results/report.md). Three-trial reruns of the
-contested pairs are in [results/report-trials.md](results/report-trials.md).
+The agent changed between the two runs (denied claims now carry the appeal rule, and its prompt
+has one more sentence), so quality differences between the months mix engine and agent; the
+write-up separates them.
+
+| | October 2026 | November 2026 |
+|---|---|---|
+| full matrix | [results/report.md](results/report.md) | [results/report-2026-11.md](results/report-2026-11.md) |
+| three trials on contested pairs | [results/report-trials.md](results/report-trials.md) | [results/report-2026-11-trials.md](results/report-2026-11-trials.md) |
+| plain-type optional parameters | [results/report-plain-optional.md](results/report-plain-optional.md) | [results/report-2026-11-plain-optional.md](results/report-2026-11-plain-optional.md) |
+| engines | oMLX 0.7.2, llama.cpp b11669, vllm-metal 0.32.0, LM Studio 0.4.26, Ollama 0.40.8 | oMLX 0.8.2, llama.cpp 1.0.0 (b12359), vllm-metal 0.33.0, LM Studio 0.4.28, Ollama 0.40.9 |
+
+mlx-lm 0.32.2, mlx-vlm 0.7.10 and vllm-mlx 0.6.0 were the same in both.
 
 ## Run it on your Mac
 
@@ -97,8 +118,9 @@ first successful completion, runs the workloads, stops the engine and deletes th
 | golden set | 100 cases through the PayerBench agent with all defenses on, graded by rules |
 
 The first three run from the fixtures in `src/servebench/fixtures/`, exported from the agent at
-the version that was benchmarked (with the system prompt's leak-detection marker replaced by a
-placeholder). The golden set needs the PayerBench agent, which is not public:
+each version that was benchmarked (with the system prompt's leak-detection marker replaced by a
+placeholder). `SERVEBENCH_FIXTURES=2026-10` selects October's requests; the default is the
+newest. The golden set needs the PayerBench agent, which is not public:
 its results are in the run files, and `servebench run` skips it when the package is absent.
 
 Variants: `+spec` adds the engine's speculative decoding (a draft model on llama.cpp, an MTP head
@@ -117,21 +139,28 @@ src/servebench/
   run.py        the workloads against one endpoint; one model across engines
   report.py     tables from the run files
 results/
-  runs/                  one JSON file per engine and model: every request's timing, every
-                         first tool call, golden-set pass rates by slice
-  runs-trials/           three golden-set trials on the pairs whose gaps needed retesting
-  runs-plain-optional/   the same pairs with plain-type optional parameters
+  runs/                  October: one JSON file per engine and model with every request's
+                         timing, every first tool call, golden-set pass rates by slice
+  runs-trials/           October: three golden-set trials on the pairs whose gaps needed retesting
+  runs-plain-optional/   October: the same pairs with plain-type optional parameters
+  runs-2026-11*/         November: the same three sets again; superseded/ holds first-pass
+                         files that were replaced, with the reason in the file name
 docs/WRITEUP.md          method, findings, caveats
 ```
 
+In a run file, `fixtures` is the version of the requests that were sent, `tools_sha` identifies
+the tool definitions, and `commit` is the commit of the agent's own repository, which is not
+public.
+
 ## Limits
 
-- One machine, October 2026 versions of projects that release weekly. Several failures recorded
-  here are known upstream and may already be fixed.
+- One machine, and projects that release weekly. Several failures recorded here are known
+  upstream; the November run already shows two of October's fixed.
 - MLX and GGUF weights are different quantizations, so a gap across formats mixes engine and
   weights.
-- The first pass ran the golden set once per pair; a single run sat up to 4.3 points from the
-  mean of three.
+- The full matrix runs the golden set once per pair; a single run sat up to 4.3 points from
+  the mean of three. Grading is by rules that check the right facts are present, so an answer
+  with the facts and garbage around them can pass.
 - Engines differ in what they do with `tool_choice: none`, which the speed requests send: some
   leave the tool definitions out of the prompt. Prompt processing speed divides by each engine's
   own token count.

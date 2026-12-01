@@ -1,0 +1,93 @@
+{
+ "best": [
+  {
+   "model": "DeepSeek-V4-Flash-0731",
+   "fastest_engine": "llama.cpp+spec",
+   "decode_tps_4k": 70.88939199324396,
+   "prefill_tps_16k": 675.6150690179862,
+   "golden_best": 0.97,
+   "engines_ran": 6
+  },
+  {
+   "model": "Gemma 4 26B-A4B",
+   "fastest_engine": "llama.cpp+spec",
+   "decode_tps_4k": 180.4100701459335,
+   "prefill_tps_16k": 4208.309848425074,
+   "golden_best": 0.97,
+   "engines_ran": 10
+  },
+  {
+   "model": "Gemma 4 31B",
+   "fastest_engine": "llama.cpp+spec",
+   "decode_tps_4k": 59.69182925068486,
+   "prefill_tps_16k": 903.9072304275975,
+   "golden_best": 1.0,
+   "engines_ran": 9
+  },
+  {
+   "model": "GLM-5.3-Flash",
+   "fastest_engine": "omlx+spec",
+   "decode_tps_4k": 82.96872882533029,
+   "prefill_tps_16k": 1905.715537115834,
+   "golden_best": 0.94,
+   "engines_ran": 5
+  },
+  {
+   "model": "gpt-oss-120B",
+   "fastest_engine": "llama.cpp+spec",
+   "decode_tps_4k": 139.06235303422318,
+   "prefill_tps_16k": 2283.238097142049,
+   "golden_best": 0.92,
+   "engines_ran": 9
+  },
+  {
+   "model": "MiMo-V2.6-Flash-MOPD",
+   "fastest_engine": "llama.cpp+spec",
+   "decode_tps_4k": 98.141537471638,
+   "prefill_tps_16k": 975.5142452447831,
+   "golden_best": 0.91,
+   "engines_ran": 2
+  },
+  {
+   "model": "Qwen3.8 27B",
+   "fastest_engine": "llama.cpp+spec",
+   "decode_tps_4k": 81.47434767690362,
+   "prefill_tps_16k": 972.1268083561887,
+   "golden_best": 0.98,
+   "engines_ran": 9
+  },
+  {
+   "model": "Qwen3.8-Flash-Next",
+   "fastest_engine": "omlx+spec",
+   "decode_tps_4k": 170.27522453119568,
+   "prefill_tps_16k": 3994.8173667457777,
+   "golden_best": 0.91,
+   "engines_ran": 8
+  },
+  {
+   "model": "GLM-4.7",
+   "fastest_engine": "omlx",
+   "decode_tps_4k": 33.78378396911399,
+   "prefill_tps_16k": 827.4310975580262,
+   "golden_best": 0.96,
+   "engines_ran": 6
+  },
+  {
+   "model": "Qwen3-VL-235B-A22B",
+   "fastest_engine": "llama.cpp",
+   "decode_tps_4k": 42.958434299889184,
+   "prefill_tps_16k": 555.21151007816,
+   "golden_best": 0.83,
+   "engines_ran": 6
+  },
+  {
+   "model": "MiniMax-M3.1-Flash",
+   "fastest_engine": "mlx-lm",
+   "decode_tps_4k": 32.262681107949795,
+   "prefill_tps_16k": 976.3541524335329,
+   "golden_best": 0.19,
+   "engines_ran": 1
+  }
+ ],
+ "runs": 113
+}

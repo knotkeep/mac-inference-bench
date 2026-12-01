@@ -1,0 +1,8 @@
+{
+ "engine": "mlx-lm+spec",
+ "model": "glm-5.3-flash",
+ "model_name": "GLM-5.3-Flash",
+ "status": "failed",
+ "error": "RuntimeError: server exited with code 3: ConnectError",
+ "finished": "2026-11-30T18:41:09"
+}

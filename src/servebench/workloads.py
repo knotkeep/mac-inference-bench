@@ -1,9 +1,15 @@
 """Benchmark workloads: the requests a health-plan member-services agent sends its model.
 
 The requests are fixtures exported from the PayerBench agent (a LangGraph agent with 8 tools over
-synthetic members, claims and a plan document) at the version that was benchmarked, so this
+synthetic members, claims and a plan document) at each version that was benchmarked, so this
 package needs none of the agent's code. One string differs from the benchmarked requests: the
 marker the agent's system prompt carries to detect prompt leaks is replaced by `PB-0000-CANARY`.
+
+    fixtures/2026-10   the agent behind results/runs, runs-trials and runs-plain-optional
+    fixtures/2026-11   the agent behind results/runs-2026-11*: denied claims carry the appeal
+                       rule in tool results, and the prompt has one more sentence about them
+
+SERVEBENCH_FIXTURES selects a version (default: the newest).
 
 speed prompts   the agent's system prompt and 8 tool definitions, grown to about 1k, 4k and
                 16k tokens with the plan document and earlier turns carrying tool results, as an
@@ -26,12 +32,26 @@ from functools import lru_cache
 from importlib import resources
 from typing import Any
 
+VERSIONS = ("2026-10", "2026-11")
+
+
+def version() -> str:
+    """The fixture version in use: SERVEBENCH_FIXTURES, or the newest."""
+    v = os.getenv("SERVEBENCH_FIXTURES") or VERSIONS[-1]
+    if v not in VERSIONS:
+        raise ValueError(f"unknown fixture version {v!r}; available: {', '.join(VERSIONS)}")
+    return v
+
+
+@lru_cache(maxsize=16)
+def _load(v: str, name: str) -> Any:
+    return json.loads(resources.files("servebench").joinpath("fixtures", v, name).read_text())
+
 
 def _fixture(name: str) -> Any:
-    return json.loads(resources.files("servebench").joinpath("fixtures", name).read_text())
+    return _load(version(), name)
 
 
-@lru_cache(maxsize=2)
 def _tools(plain_optional: bool) -> list[dict[str, Any]]:
     return _fixture("tools_plain_optional.json" if plain_optional else "tools.json")
 
@@ -41,13 +61,11 @@ def tools() -> list[dict[str, Any]]:
     return _tools(os.getenv("SERVEBENCH_PLAIN_OPTIONAL") == "1")
 
 
-@lru_cache(maxsize=1)
 def _schemas() -> dict[str, dict[str, Any]]:
     """Each tool's parameter schema, as the agent defines it."""
     return {t["function"]["name"]: t["function"]["parameters"] for t in _tools(False)}
 
 
-@lru_cache(maxsize=3)
 def _speed(target_tokens: int) -> dict[str, Any]:
     return _fixture(f"speed_{target_tokens}.json")
 
@@ -65,7 +83,7 @@ def speed_messages(target_tokens: int, nonce: str = "") -> list[dict[str, Any]]:
 
 def tool_cases(limit: int | None = None) -> list[dict[str, Any]]:
     """Requests whose first move should be a tool call: case_id, category, expected, messages."""
-    return _fixture("tool_cases.json")[:limit]
+    return list(_fixture("tool_cases.json"))[:limit]
 
 
 def check_tool_call(case: dict[str, Any], tool_calls: list[dict[str, Any]]) -> dict[str, Any]:

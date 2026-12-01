@@ -1,4 +1,4 @@
-"""Tables from data/servebench/runs/*.json: one per model, plus each model's best engine.
+"""Tables from a runs directory (results/runs/*.json): one per model, plus each model's best engine.
 
 Columns, per engine and variant:
     load         seconds until the first completion succeeded

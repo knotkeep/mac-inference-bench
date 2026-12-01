@@ -10,8 +10,8 @@
                  `payerbench` package, which is not public, and is skipped without it
 
 Results go to results/runs/<engine>__<model>.json, one file per pair, or to another runs
-directory. `tools_sha` identifies the tool definitions the model was sent, so runs made with
-different versions of the agent's tools can be told apart.
+directory. `fixtures` is the version of the requests that were sent and `tools_sha` identifies
+the tool definitions, so runs made with different versions of the agent can be told apart.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from servebench.measure import stream_chat
-from servebench.workloads import check_tool_call, speed_messages, tool_cases, tools
+from servebench.workloads import check_tool_call, speed_messages, tool_cases, tools, version
 
 RUNS = Path("results") / "runs"
 SIZES = (1000, 4000, 16000)
@@ -81,6 +81,7 @@ def bench(
         "model": endpoint["label"],
         "served_as": endpoint["model"],
         "started": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "fixtures": version(),
         "tools_sha": tools_sha(),
         **(meta or {}),
     }

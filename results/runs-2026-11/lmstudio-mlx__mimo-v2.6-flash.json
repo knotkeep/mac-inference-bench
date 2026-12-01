@@ -1,0 +1,8 @@
+{
+ "engine": "lmstudio-mlx",
+ "model": "mimo-v2.6-flash",
+ "model_name": "MiMo-V2.6-Flash-MOPD",
+ "status": "failed",
+ "error": "RuntimeError: lms load failed: anguage_model.model.mtp.layers.2.self_attn.attention_sink_bias,\nlanguage_model.model.mtp.layers.2.self_attn.k_proj.weight,\nlanguage_model.model.mtp.layers.2.self_attn.o_proj.weight,\nlanguage_model.model.mtp.layers.2.self_attn.q_proj.weight,\nlanguage_model.model.mtp.layers.2.self_attn.v_proj.weight.\n",
+ "finished": "2026-11-30T20:27:15"
+}

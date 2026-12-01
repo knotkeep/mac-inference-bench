@@ -265,13 +265,14 @@ class OMLX(Engine):
             ],
             f"omlx__{model.label}{'+spec' if spec else ''}",
         )
-        if spec:
-            # oMLX turns MTP on per model through its admin API (Lightning MTP: same greedy output).
+        if model.mlx_mtp:
+            # oMLX sets MTP per model through its admin API (Lightning MTP: same greedy output)
+            # and keeps the setting between runs, so the plain variant turns it off explicitly.
             for _ in range(60):
                 try:
                     httpx.put(
                         f"http://127.0.0.1:{self.port}/admin/api/models/{model.label}/settings",
-                        json={"mtp_enabled": True},
+                        json={"mtp_enabled": spec},
                         timeout=10,
                     ).raise_for_status()
                     break
