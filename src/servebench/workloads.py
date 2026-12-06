@@ -10,6 +10,8 @@ marker the agent's system prompt carries to detect prompt leaks is replaced by `
                        rule in tool results, and the prompt has one more sentence about them
     fixtures/2026-12   the agent behind results/runs-2026-12-prompt: that sentence is reworded
                        so the agent looks the member's claims up first
+    fixtures/2026-12-06  the agent behind results/runs-2026-12-06-prompt: the sentence is
+                       reworded again, with the lookup scoped to questions about denied claims
 
 SERVEBENCH_FIXTURES selects a version (default: the newest).
 
@@ -34,7 +36,7 @@ from functools import lru_cache
 from importlib import resources
 from typing import Any
 
-VERSIONS = ("2026-10", "2026-11", "2026-12")
+VERSIONS = ("2026-10", "2026-11", "2026-12", "2026-12-06")
 
 
 def version() -> str:

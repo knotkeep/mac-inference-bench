@@ -1,6 +1,6 @@
 [project]
 name = "mac-inference-bench"
-version = "0.3.0"
+version = "0.4.0"
 description = "Speed and agent-quality benchmark for local inference engines on Apple silicon"
 readme = "README.md"
 requires-python = ">=3.12"

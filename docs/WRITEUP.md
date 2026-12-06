@@ -576,6 +576,25 @@ interval in the table, which is why three trials did not flag it: the single Gem
 failure on oMLX above was one of these two cases. A wording comparison on the cases a sentence
 targets does not show what it does to the others.
 
+**Reworded again (December 6).** Two further wordings were run on the production model: the
+visit-limit cases ten times, the denial and appeals cases five times. One that drops the lookup
+instruction passed 47 of 50 visit-limit runs. The other passed 50 of 50, with denial
+explanations at 50 of 50 and appeals questions at 25 of 25, and it now ships: "For a question
+about a denied claim, call the claims tool before you answer, and state the appeal window for
+every denied claim you mention, including when you ask which one the member means." It makes
+the side effect rarer without removing it. Gemma 4 31B still searches the document twice on the
+two cases, and in a three-trial golden-set run afterwards one run of six again ended with the
+offer instead of the referral (299 of 300 overall). Across everything run on the production
+model, the two cases failed 1 of 26 runs with this wording and 12 of 44 with the December 1
+wording. The gate passed the change at 100 of 100.
+
+gpt-oss-120B was rechecked with three golden-set trials
+(`results/runs-2026-12-06-prompt/`): 91.0% on oMLX and 90.3% on llama.cpp, against
+88.3% and 89.3% with the December 1 wording (+2.7 [−0.7, +6.7] and +1.0 [−2.0, +4.0]). Denial
+explanations passed 30 of 30 on both, with a claim lookup in every one. On general appeals
+questions it looked the member's claims up 3 of 15 times on llama.cpp and 1 of 15 on oMLX (1
+of 15 on each before). The other pairs in the table above were not rerun with this wording.
+
 ## What we would run
 
 For this agent on this machine:
@@ -625,8 +644,9 @@ uv run servebench run gemma-4-31b --engines omlx --plain-optional --no-golden   
 uv run servebench report                           # results/report.md
 ```
 
-`SERVEBENCH_FIXTURES=2026-10` sends October's requests and `2026-11` November's; the default is
-the newest set, the one behind the December confirmation runs. A run downloads only the formats
+`SERVEBENCH_FIXTURES=2026-10` sends October's requests, `2026-11` November's and `2026-12`
+those of the December confirmation runs; the default is the newest set, with the sentence as
+reworded on December 6. A run downloads only the formats
 its engines need and deletes them afterwards. The speed,
 concurrency and first-tool-call workloads run from the fixtures in this repository. The golden
 set runs through the PayerBench agent, which is not public; its results are in the run files.
