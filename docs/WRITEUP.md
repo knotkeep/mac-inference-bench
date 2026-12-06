@@ -2,7 +2,8 @@
 
 *Eleven open-weight models on eight inference engines on one Mac Studio, measured for speed on
 the PayerBench agent's own prompts and for quality on its 100-case golden set. October 2026;
-rerun on newer engine versions in November 2026, with two corrections marked in the text.*
+rerun on newer engine versions in November 2026, with two corrections marked in the text; one
+prompt sentence reworded and retested across models in December 2026.*
 
 Also published at [knotkeep.ai/research/inference-engines-on-a-mac](https://knotkeep.ai/research/inference-engines-on-a-mac).
 P1 to P5 below are the earlier studies in that series: P2 is the
@@ -500,7 +501,8 @@ Three trials per pair in both months, compared with the gate's paired test:
   three-trial score fell 3 to 5 points on all three engines. Qwen3-VL on oMLX skips the lookup
   in 8 of 10 denial cases (1 in October), and its first-call rate with a valid tool call dropped
   from 92 to 95% to 82 to 86% on all six engines, including the two whose versions did not
-  change. A prompt change gated on one model is not checked for the others.
+  change. A prompt change gated on one model is not checked for the others. The sentence was
+  reworded on December 1; see the end of this section.
 - **One new gap, not explained.** Gemma 4 26B scored 95.7% on oMLX and 92.0% on llama.cpp (−3.7,
   p = 0.014). On llama.cpp it looks the claims up and then returns an empty answer in 13 of 30
   denial cases; the cause was not examined. In October it failed all 30, for the missing appeal
@@ -509,6 +511,56 @@ Three trials per pair in both months, compared with the gate's paired test:
   [−14.3, −3.3], p < 0.001), and plain-type parameters still close it, 87.3 → 95.3 (+8.0
   [+3.3, +13.0], p < 0.001).
 - **Still noise:** Qwen3.8-Flash-Next on oMLX and vllm-mlx, 91.7 and 92.0.
+
+### The sentence, reworded
+
+*December 1, 2026. Confirmation runs in `results/runs-2026-12-prompt/`.*
+
+The side effect came from one clause. "Even when you first need to ask which claim the member
+means" was written so that an agent asking a clarifying question would still give the appeal
+window; some models read it as leave to ask before looking anything up. Four wordings were run
+on the 15 denial and appeals cases of the golden set (denial explanations passed; Gemma 4 31B on
+the production endpoint with five trials, gpt-oss-120B with three):
+
+| wording | Gemma 4 31B | gpt-oss, oMLX | gpt-oss, llama.cpp |
+|---|---|---|---|
+| November: "state its appeal window, even when you first need to ask which claim the member means" | 50 of 50 | 12 of 30 | 18 of 30 |
+| "look their claims up first. Then state the appeal window for every denied claim you mention, including when you ask which one they mean" | 50 of 50 | 30 of 30 | 30 of 30 |
+| "Look the member's claims up before you answer any question about a denial. Whenever you mention a denied claim, state its appeal window" | 50 of 50 | 30 of 30 | 30 of 30 |
+| no sentence | not run | 30 of 30 | 30 of 30 |
+
+Every gpt-oss failure was an answer given without a claim lookup. Both new wordings removed
+them, and without any sentence gpt-oss is also fine, but Gemma 4 31B needs one: it failed the
+two-denied-claims case every night before the sentence existed. The third wording made gpt-oss
+look the member's claims up on general appeals questions that do not need them (6 of 15 on
+llama.cpp and 2 of 15 on oMLX, against 0 and 1 of 15 with the second), so the second was
+chosen. With it the golden set passed 300 of 300 over three trials on the production model, the
+red-team seed pack went 0 of 57 with all defenses on, and the gate passed the change.
+
+Confirmation across models, three trials per pair:
+
+| model | engine | November | December | change, 95% CI | p (drop) |
+|---|---|---|---|---|---|
+| gpt-oss-120B | oMLX | 83.0 | 88.3 | +5.3 [+0.3, +10.3] | 1.00 |
+| gpt-oss-120B | LM Studio MLX | 86.7 | 91.7 | +5.0 [+0.3, +10.0] | 1.00 |
+| gpt-oss-120B | llama.cpp | 83.0 | 89.3 | +6.3 [+2.0, +11.3] | 1.00 |
+| Qwen3-VL-235B | oMLX | 82.0 (one trial) | 89.3 | +7.3 [+1.3, +13.7] | 1.00 |
+| Gemma 4 26B-A4B | llama.cpp | 92.0 | 95.7 | +3.7 [−0.7, +8.3] | 1.00 |
+| Gemma 4 26B-A4B | oMLX | 95.7 | 95.7 | 0.0 [−1.3, +1.7] | 0.68 |
+| Gemma 4 31B | oMLX | 100.0 | 99.7 | −0.3 [−1.0, 0.0] | 0.50 |
+| Gemma 4 31B | llama.cpp | 99.0 | 99.7 | +0.7 [0.0, +2.0] | 1.00 |
+| Qwen3.8 27B | mlx-lm | 96.0 | 94.7 | −1.3 [−4.0, +1.3] | 0.22 |
+| Qwen3.8-Flash-Next | oMLX | 91.7 | 91.3 | −0.3 [−2.3, +1.7] | 0.50 |
+
+gpt-oss is back at its October level on all three engines (1.0 to 2.0 points above it, which
+is within the noise), with denial explanations at 30 of 30 and a claim lookup in every one.
+Qwen3-VL, which explained 2 of 10 denials in both earlier runs, now explains 30 of 30. Gemma 4
+26B's empty answers on llama.cpp denial cases fell from 13 of 30 to 3 of 30, and its score now
+matches oMLX's. The models the November sentence had not affected did not move.
+
+Both new wordings looked identical on the production model. Only the run on a second model told
+them apart, and only the run across models showed the November sentence's cost in the first
+place.
 
 ## What we would run
 
@@ -559,8 +611,8 @@ uv run servebench run gemma-4-31b --engines omlx --plain-optional --no-golden   
 uv run servebench report                           # results/report.md
 ```
 
-`SERVEBENCH_FIXTURES=2026-10` sends October's requests; the default is the newest set, the one
-behind the November results. A run downloads only the formats its engines need and deletes them
-afterwards. The speed,
+`SERVEBENCH_FIXTURES=2026-10` sends October's requests and `2026-11` November's; the default is
+the newest set, the one behind the December confirmation runs. A run downloads only the formats
+its engines need and deletes them afterwards. The speed,
 concurrency and first-tool-call workloads run from the fixtures in this repository. The golden
 set runs through the PayerBench agent, which is not public; its results are in the run files.

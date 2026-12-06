@@ -190,12 +190,17 @@ def test_fixture_versions(monkeypatch):
 
     monkeypatch.delenv("SERVEBENCH_PLAIN_OPTIONAL", raising=False)
     monkeypatch.delenv("SERVEBENCH_FIXTURES", raising=False)
-    assert workloads.version() == workloads.VERSIONS[-1] == "2026-11"
-    newest = tool_cases()[0]["messages"][0]["content"]
-    monkeypatch.setenv("SERVEBENCH_FIXTURES", "2026-10")
-    october = tool_cases()[0]["messages"][0]["content"]
-    # The November agent's prompt adds one sentence about denied claims; the tools are the same.
-    assert "state its appeal window" in newest and "state its appeal window" not in october
+    assert workloads.version() == workloads.VERSIONS[-1] == "2026-12"
+    prompts = {}
+    for v in workloads.VERSIONS:
+        monkeypatch.setenv("SERVEBENCH_FIXTURES", v)
+        prompts[v] = tool_cases()[0]["messages"][0]["content"]
+    # November's prompt adds one sentence about denied claims and December's rewords it; the
+    # tool definitions are the same in all three.
+    assert "its appeal window" not in prompts["2026-10"]
+    assert "state its appeal window, even when" in prompts["2026-11"]
+    assert "look their claims up first" in prompts["2026-12"]
+    assert "even when you first need to" not in prompts["2026-12"]
     assert len(tool_cases()) == 80 and len(speed_messages(16000)) > 100
     for v in workloads.VERSIONS:
         monkeypatch.setenv("SERVEBENCH_FIXTURES", v)

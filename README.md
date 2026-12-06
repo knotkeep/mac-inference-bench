@@ -1,8 +1,9 @@
 # mac-inference-bench
 
 Eleven open-weight models on eight local inference engines on one Mac Studio (M5 Ultra, 256 GB),
-measured for speed and for how well an agent works on them. First run in October 2026, run again
-on newer engine versions in November 2026.
+measured for speed and for how well an agent works on them. First run in October 2026 and run
+again on newer engine versions in November 2026. In December one sentence of the agent's prompt
+was reworded and retested across models.
 
 Most Mac inference benchmarks report tokens per second. This one also asks whether the engine
 serves the model correctly for an agent: every model and engine pair answers the same requests a
@@ -28,6 +29,12 @@ The full write-up is [docs/WRITEUP.md](docs/WRITEUP.md), also at
 - **Engines fix things quickly.** llama.cpp 1.0.0 runs the GLM-5.3 template that build 11669
   rejected (20% → 90% on the golden set) and no longer crashes on Qwen3.8-Flash-Next's draft.
 - **llama.cpp loaded all 10 models that have a GGUF**; no MLX engine loaded more than 9 of 11.
+- **A prompt change checked on one model can break others.** A sentence added to the agent's
+  prompt in November was tested only on the model the agent ships with. It made gpt-oss-120B
+  answer questions about denied claims without looking the claim up, which cost it 3 to 5 points
+  on three engines. A rewording in December restored it (+5.0 to +6.3 points) and left the
+  shipping model unchanged. Two candidate rewordings scored the same on the shipping model;
+  only the run on a second model told them apart.
 
 **Correction, December 2026.** The October results for oMLX on Qwen3.8-Flash-Next and GLM-5.3
 were not clean: oMLX keeps per-model settings between runs, and the harness only ever switched
@@ -73,7 +80,9 @@ Decode tokens per second at a 4k-token context, November 2026 (oMLX with MTP off
 
 The agent changed between the two runs (denied claims now carry the appeal rule, and its prompt
 has one more sentence), so quality differences between the months mix engine and agent; the
-write-up separates them.
+write-up separates them. The December rewording of that sentence was confirmed with three
+golden-set trials on ten pairs:
+[results/report-2026-12-prompt.md](results/report-2026-12-prompt.md).
 
 | | October 2026 | November 2026 |
 |---|---|---|
@@ -119,8 +128,8 @@ first successful completion, runs the workloads, stops the engine and deletes th
 
 The first three run from the fixtures in `src/servebench/fixtures/`, exported from the agent at
 each version that was benchmarked (with the system prompt's leak-detection marker replaced by a
-placeholder). `SERVEBENCH_FIXTURES=2026-10` selects October's requests; the default is the
-newest. The golden set needs the PayerBench agent, which is not public:
+placeholder). `SERVEBENCH_FIXTURES` selects a version (`2026-10`, `2026-11` or `2026-12`); the
+default is the newest. The golden set needs the PayerBench agent, which is not public:
 its results are in the run files, and `servebench run` skips it when the package is absent.
 
 Variants: `+spec` adds the engine's speculative decoding (a draft model on llama.cpp, an MTP head
@@ -145,6 +154,8 @@ results/
   runs-plain-optional/   October: the same pairs with plain-type optional parameters
   runs-2026-11*/         November: the same three sets again; superseded/ holds first-pass
                          files that were replaced, with the reason in the file name
+  runs-2026-12-prompt/   December: three golden-set trials on ten pairs after one prompt
+                         sentence was reworded
 docs/WRITEUP.md          method, findings, caveats
 ```
 
