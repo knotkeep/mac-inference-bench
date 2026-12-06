@@ -562,6 +562,20 @@ Both new wordings looked identical on the production model. Only the run on a se
 them apart, and only the run across models showed the November sentence's cost in the first
 place.
 
+**A side effect on the production model (added December 6).** The table above does not show
+it, but the nightly runs did. Two golden-set cases ask about a physical-therapy visit limit
+that the plan document does not list for the member's plan. With the reworded sentence Gemma 4
+31B searches the document a second time on these, and in 6 of 20 runs it ends by offering to
+look at the member's claims instead of saying whom to contact. The facts in those answers are
+right, and the LLM judges pass them, but the rule for the case wants either a plain statement
+that no limit is listed or the referral, so it fails them. Run ten times each, the five
+visit-limit cases passed 44 of 50 with the reworded sentence and 50 of 50 with November's. One
+or the other of the two cases failed in four of the first five nightly runs after the change,
+and in none of the ten before it. That is about half a point on the golden set, inside the
+interval in the table, which is why three trials did not flag it: the single Gemma 4 31B
+failure on oMLX above was one of these two cases. A wording comparison on the cases a sentence
+targets does not show what it does to the others.
+
 ## What we would run
 
 For this agent on this machine:

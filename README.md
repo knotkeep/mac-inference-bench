@@ -32,9 +32,11 @@ The full write-up is [docs/WRITEUP.md](docs/WRITEUP.md), also at
 - **A prompt change checked on one model can break others.** A sentence added to the agent's
   prompt in November was tested only on the model the agent ships with. It made gpt-oss-120B
   answer questions about denied claims without looking the claim up, which cost it 3 to 5 points
-  on three engines. A rewording in December restored it (+5.0 to +6.3 points) and left the
-  shipping model unchanged. Two candidate rewordings scored the same on the shipping model;
-  only the run on a second model told them apart.
+  on three engines. A rewording in December restored it (+5.0 to +6.3 points). Two candidate
+  rewordings scored the same on the shipping model, and only the run on a second model told
+  them apart. The shipping model's score did not move in three trials, but nightly runs then
+  showed the rewording had changed its answers to one kind of question it was not aimed at,
+  worth about half a point.
 
 **Correction, December 2026.** The October results for oMLX on Qwen3.8-Flash-Next and GLM-5.3
 were not clean: oMLX keeps per-model settings between runs, and the harness only ever switched
