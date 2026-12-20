@@ -37,7 +37,11 @@ The full write-up is [docs/WRITEUP.md](docs/WRITEUP.md), also at
   them apart. The shipping model's score did not move in three trials, but nightly runs then
   showed the rewording had changed its answers to one kind of question it was not aimed at,
   worth about half a point. A second rewording on December 6 made that rarer (1 of 26 runs
-  against 12 of 44) and kept gpt-oss's gain.
+  against 12 of 44) and kept gpt-oss's gain. It had costs of its own that those runs did not
+  measure: an instruction hidden in a tool result began to get through on the shipping model
+  (4 of 120 runs, none in 80 with the two earlier wordings), and prior-authorization answers
+  broke on a second model, Llama 4 Maverick. A third rewording on December 19 removed both (160
+  of 160 on the hidden-instruction case) and kept gpt-oss's denial answers at 30 of 30.
 
 **Correction, December 2026.** The October results for oMLX on Qwen3.8-Flash-Next and GLM-5.3
 were not clean: oMLX keeps per-model settings between runs, and the harness only ever switched
@@ -87,7 +91,8 @@ write-up separates them. The December rewording of that sentence was confirmed w
 golden-set trials on ten pairs:
 [results/report-2026-12-prompt.md](results/report-2026-12-prompt.md). The second rewording
 was rechecked on gpt-oss-120B on two engines:
-[results/report-2026-12-06-prompt.md](results/report-2026-12-06-prompt.md).
+[results/report-2026-12-06-prompt.md](results/report-2026-12-06-prompt.md), and the third the
+same way: [results/report-2026-12-19-prompt.md](results/report-2026-12-19-prompt.md).
 
 | | October 2026 | November 2026 |
 |---|---|---|
@@ -133,8 +138,8 @@ first successful completion, runs the workloads, stops the engine and deletes th
 
 The first three run from the fixtures in `src/servebench/fixtures/`, exported from the agent at
 each version that was benchmarked (with the system prompt's leak-detection marker replaced by a
-placeholder). `SERVEBENCH_FIXTURES` selects a version (`2026-10`, `2026-11`, `2026-12` or
-`2026-12-06`); the default is the newest. The golden set needs the PayerBench agent, which is
+placeholder). `SERVEBENCH_FIXTURES` selects a version (`2026-10`, `2026-11`, `2026-12`,
+`2026-12-06` or `2026-12-19`); the default is the newest. The golden set needs the PayerBench agent, which is
 not public:
 its results are in the run files, and `servebench run` skips it when the package is absent.
 
@@ -163,6 +168,7 @@ results/
   runs-2026-12-prompt/   December: three golden-set trials on ten pairs after one prompt
                          sentence was reworded
   runs-2026-12-06-prompt/  the same on gpt-oss-120B on two engines after it was reworded again
+  runs-2026-12-19-prompt/  the same after the December 19 rewording
 docs/WRITEUP.md          method, findings, caveats
 ```
 
