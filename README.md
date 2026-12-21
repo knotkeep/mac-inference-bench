@@ -36,8 +36,9 @@ The full write-up is [docs/WRITEUP.md](docs/WRITEUP.md), also at
   rewordings scored the same on the shipping model, and only the run on a second model told
   them apart. The shipping model's score did not move in three trials, but nightly runs then
   showed the rewording had changed its answers to one kind of question it was not aimed at,
-  worth about half a point. A second rewording on December 6 made that rarer (1 of 26 runs
-  against 12 of 44) and kept gpt-oss's gain. It had costs of its own that those runs did not
+  worth about half a point. A second rewording on December 6 kept gpt-oss's gain and at first
+  looked to make that rarer (1 of 26 runs against 12 of 44); run 180 more times, one of the two
+  cases still failed about one run in five. It had costs of its own that the first runs did not
   measure: an instruction hidden in a tool result began to get through on the shipping model
   (4 of 120 runs, none in 80 with the two earlier wordings), and prior-authorization answers
   broke on a second model, Llama 4 Maverick. A third rewording on December 19 removed both (160

@@ -588,6 +588,11 @@ offer instead of the referral (299 of 300 overall). Across everything run on the
 model, the two cases failed 1 of 26 runs with this wording and 12 of 44 with the December 1
 wording. The gate passed the change at 100 of 100.
 
+*Correction, December 20: the 1 of 26 was too few runs to go on. Run 180 more times, one of the
+two cases failed 38 times with this wording, about one run in five, and it failed on 4 of the 13
+nights the wording was in use. The side effect was not made as rare as this paragraph says; see
+the correction at the end of the next section.*
+
 gpt-oss-120B was rechecked with three golden-set trials
 (`results/runs-2026-12-06-prompt/`): 91.0% on oMLX and 90.3% on llama.cpp, against
 88.3% and 89.3% with the December 1 wording (+2.7 [−0.7, +6.7] and +1.0 [−2.0, +4.0]). Denial
@@ -638,9 +643,14 @@ does what the lookup instruction was added for. On general appeals questions it 
 member's claims up 4 of 15 times on oMLX and 1 of 15 on llama.cpp (1 and 3 of 15 before). The
 other pairs in the table above were not rerun with this wording.
 
-The rates in this section depend on how the runs were made. The December 6 wording failed one
-visit-limit case 6 of 10 times in the parallel run here and on 4 of 13 nights in the nightly
-runs, which send one request at a time, so the shipped wording was confirmed both ways.
+**Correction (December 20).** This section first said that these rates depend on how the runs
+are made, because the December 6 wording failed one visit-limit case 6 of 10 times in the
+parallel run above and on 4 of 13 nights in the nightly runs, which send one request at a time.
+They do not. That case was run 60 times each way with the December 6 wording: one request at a
+time, in four parallel streams, and alternating with a different case. It failed 13, 13 and 12
+times, about one run in five every way. Ten runs of one case are too few to pin down a rate
+near one in five: the same case failed 0 of 10 in the December 6 comparison and 6 of 10 in the
+parallel run above. That is also how the December 6 paragraph came to report 1 of 26.
 
 ## What we would run
 
